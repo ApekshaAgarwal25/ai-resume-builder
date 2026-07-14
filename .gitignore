@@ -1,0 +1,23 @@
+# Secrets — never commit your real API keys
+.env
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+*.egg-info/
+
+# Generated outputs (optional to ignore — remove this line if you want to commit sample outputs)
+output/*.md
+
+# Node / React (Phase 2)
+node_modules/
+dist/
+build/
+.env.local
+
+# OS / editor junk
+.DS_Store
+.vscode/
+*.log

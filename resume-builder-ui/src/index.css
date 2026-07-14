@@ -1,0 +1,607 @@
+/* ============================================================
+   Design tokens
+   Palette: cool paper background + ink navy text, with a dual
+   green/red accent system that maps directly to the ATS
+   reviewer's pass/flag judgments (functional, not decorative).
+   Gold is reserved for primary actions only.
+   ============================================================ */
+:root {
+  --paper: #eae7dd;
+  --panel: #f6f4ee;
+  --panel-raised: #ffffff;
+  --ink: #1b2430;
+  --ink-soft: #565f6d;
+  --ink-faint: #8a9099;
+  --line: #cdc6b4;
+  --line-strong: #a9a08a;
+
+  --pass: #2f6b4f;
+  --pass-bg: #e3ede7;
+  --flag: #a83b32;
+  --flag-bg: #f3e4e1;
+  --gold: #a8762f;
+  --gold-hover: #8f6427;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-body: "IBM Plex Sans", -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", "Courier New", monospace;
+
+  --radius: 3px;
+  --shadow-card: 0 1px 2px rgba(27, 36, 48, 0.06), 0 1px 12px rgba(27, 36, 48, 0.04);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+a {
+  color: var(--gold);
+}
+
+button {
+  font-family: inherit;
+}
+
+::selection {
+  background: var(--gold);
+  color: var(--panel);
+}
+
+/* Focus visibility, kept even under custom styling */
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ============================================================
+   Dark theme
+   Same semantic roles, inverted for a low-light reading surface.
+   Toggled by setting data-theme="dark" on <html>.
+   ============================================================ */
+[data-theme="dark"] {
+  --paper: #14171b;
+  --panel: #1c2025;
+  --panel-raised: #23282e;
+  --ink: #e8e6df;
+  --ink-soft: #a3a9b0;
+  --ink-faint: #6b7178;
+  --line: #34393f;
+  --line-strong: #454b52;
+
+  --pass: #4f9d78;
+  --pass-bg: #1c2b23;
+  --flag: #d9695f;
+  --flag-bg: #2e1f1d;
+  --gold: #c99a52;
+  --gold-hover: #dcae68;
+}
+
+[data-theme="dark"] .submit-btn {
+  color: #1c2025;
+}
+
+[data-theme="dark"] ::selection {
+  color: #1c2025;
+}
+
+.theme-toggle {
+  background: var(--panel-raised);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 7px 12px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.theme-toggle:hover {
+  border-color: var(--gold);
+  color: var(--gold-hover);
+}
+
+/* ============================================================
+   App shell
+   ============================================================ */
+.app-shell {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+}
+
+.app-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line-strong);
+  padding-bottom: 20px;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.app-header .eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  display: block;
+  margin-bottom: 6px;
+}
+
+.app-header h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 30px;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.app-header .tagline {
+  font-family: var(--font-body);
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  max-width: 360px;
+  text-align: right;
+}
+
+/* ============================================================
+   Dashboard grid
+   ============================================================ */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 28px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ============================================================
+   Cards / panels
+   ============================================================ */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+
+.panel-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.panel-header h2 {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.panel-body {
+  padding: 20px;
+}
+
+/* ============================================================
+   Upload panel
+   ============================================================ */
+.field-group {
+  margin-bottom: 18px;
+}
+
+.field-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  margin-bottom: 8px;
+}
+
+.field-label .required {
+  color: var(--flag);
+}
+
+.dropzone {
+  border: 1.5px dashed var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel-raised);
+  padding: 18px 14px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  position: relative;
+}
+
+.dropzone:hover,
+.dropzone.dragging {
+  border-color: var(--gold);
+  background: #fbf8f0;
+}
+
+.dropzone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dropzone .dz-title {
+  font-size: 13.5px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.dropzone .dz-sub {
+  font-size: 12px;
+  color: var(--ink-faint);
+  margin-top: 4px;
+}
+
+.dropzone.has-file {
+  border-style: solid;
+  border-color: var(--pass);
+  background: var(--pass-bg);
+}
+
+.dropzone.has-file .dz-title {
+  color: var(--pass);
+  font-family: var(--font-mono);
+}
+
+.field-error {
+  color: var(--flag);
+  font-size: 12px;
+  margin-top: 6px;
+  font-family: var(--font-mono);
+}
+
+.submit-btn {
+  width: 100%;
+  background: var(--gold);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+  font-family: var(--font-body);
+}
+
+.submit-btn:hover:not(:disabled) {
+  background: var(--gold-hover);
+}
+
+.submit-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.submit-btn:disabled {
+  background: var(--line-strong);
+  cursor: not-allowed;
+}
+
+.form-note {
+  font-size: 12px;
+  color: var(--ink-faint);
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+/* ============================================================
+   Loading spinner
+   ============================================================ */
+.loading-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 20px;
+  gap: 16px;
+}
+
+.spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid var(--line);
+  border-top-color: var(--gold);
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loading-block .loading-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-soft);
+  letter-spacing: 0.04em;
+}
+
+/* ============================================================
+   Empty state
+   ============================================================ */
+.empty-state {
+  padding: 64px 32px;
+  text-align: center;
+  color: var(--ink-faint);
+}
+
+.empty-state h3 {
+  font-family: var(--font-display);
+  color: var(--ink-soft);
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.empty-state p {
+  font-size: 13.5px;
+  max-width: 340px;
+  margin: 0 auto;
+}
+
+/* ============================================================
+   Error banner
+   ============================================================ */
+.error-banner {
+  background: var(--flag-bg);
+  border: 1px solid var(--flag);
+  color: var(--flag);
+  border-radius: var(--radius);
+  padding: 12px 16px;
+  font-size: 13px;
+  margin-bottom: 20px;
+  font-family: var(--font-mono);
+}
+
+/* ============================================================
+   Score gauge (signature element)
+   ============================================================ */
+.scorecard {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 20px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+.gauge-wrap {
+  flex-shrink: 0;
+}
+
+.gauge-readout {
+  flex: 1;
+  min-width: 180px;
+}
+
+.gauge-readout .eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  display: block;
+  margin-bottom: 4px;
+}
+
+.gauge-readout .verdict {
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.gauge-readout .verdict.pass {
+  color: var(--pass);
+}
+
+.gauge-readout .verdict.warn {
+  color: var(--gold-hover);
+}
+
+.gauge-readout .verdict.flag {
+  color: var(--flag);
+}
+
+/* ============================================================
+   Tabs
+   ============================================================ */
+.tab-row {
+  display: flex;
+  gap: 2px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+}
+
+.tab-btn {
+  background: none;
+  border: none;
+  padding: 14px 16px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.tab-btn:hover {
+  color: var(--ink);
+}
+
+.tab-btn.active {
+  color: var(--ink);
+  border-bottom-color: var(--gold);
+}
+
+.tab-panel {
+  padding: 24px 28px 28px;
+}
+
+.tab-panel-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.download-btn {
+  background: var(--panel-raised);
+  border: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 7px 12px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.download-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold-hover);
+}
+
+/* ============================================================
+   Markdown content rendering
+   ============================================================ */
+.md-content {
+  font-size: 14.5px;
+  color: var(--ink);
+}
+
+.md-content h1,
+.md-content h2,
+.md-content h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: var(--ink);
+  margin-top: 1.4em;
+  margin-bottom: 0.5em;
+}
+
+.md-content h1 {
+  font-size: 22px;
+}
+.md-content h2 {
+  font-size: 18px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+.md-content h3 {
+  font-size: 15.5px;
+}
+
+.md-content p {
+  margin: 0.6em 0;
+}
+
+.md-content ul,
+.md-content ol {
+  padding-left: 22px;
+}
+
+.md-content li {
+  margin: 0.3em 0;
+}
+
+.md-content strong {
+  font-weight: 600;
+}
+
+.md-content table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 1em 0;
+  font-size: 13.5px;
+}
+
+.md-content th,
+.md-content td {
+  border: 1px solid var(--line);
+  padding: 7px 10px;
+  text-align: left;
+}
+
+.md-content th {
+  background: var(--panel-raised);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.md-content code {
+  font-family: var(--font-mono);
+  background: var(--panel-raised);
+  padding: 1px 5px;
+  border-radius: 2px;
+  font-size: 0.9em;
+}
+
+.md-content hr {
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 1.5em 0;
+}
+
+/* ============================================================
+   Footer
+   ============================================================ */
+.app-footer {
+  margin-top: 48px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-faint);
+  text-align: center;
+}

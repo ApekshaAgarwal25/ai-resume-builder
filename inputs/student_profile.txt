@@ -1,0 +1,29 @@
+Name: Apeksha Agarwal
+Degree: B.Tech, Artificial Intelligence & Machine Learning
+College: Birla Institute of Technology, Mesra, Ranchi
+CGPA: 8.5
+Location: Jaipur, Rajasthan, India
+
+Skills:
+- Python, JavaScript, React.js
+- Machine Learning, Deep Learning, NLP (DistilBERT fine-tuning)
+- Supabase, PostgreSQL, TanStack Start, Vite
+- Prompt Engineering, RAG systems, LangChain/Groq API
+- Git/GitHub, Vercel deployment
+
+Projects:
+1. DistilBERT Fine-Tuning for Text Classification - Achieved 99.7% accuracy on a
+   custom classification task by fine-tuning DistilBERT, with full training/eval pipeline.
+2. RAG PDF Chat App - Built a Retrieval-Augmented Generation chatbot using Flask,
+   ChromaDB, and Groq's llama-3.3-70b-versatile model. Supports multi-PDF upload,
+   voice input (en-IN), and light/dark mode.
+3. SynapseMind Chrome Extension - Built for a Google Hackathon; browser extension
+   using AI to summarize and organize web content.
+4. Team Harmony Hub (HRMS + ITAM) - Enterprise platform merging HR management and
+   IT asset management into one unified app with Supabase auth/RBAC, TanStack Start
+   routing, and role-based access control.
+
+Certifications:
+- Prompt Engineering / Generative AI certificate program
+
+Interests: AI/ML research, bioinformatics, full-stack development, affiliate marketing
