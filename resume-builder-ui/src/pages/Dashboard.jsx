@@ -31,7 +31,8 @@ export default function Dashboard() {
     setStatus("loading");
     setErrorMessage("");
     try {
-      const jdText = await jdFile.text();
+      // jdFile is optional in score mode - only read it if it was provided.
+      const jdText = jdFile ? await jdFile.text() : "";
       setJobDescriptionText(jdText);
       const data = await scoreResume(resumeFile, jdFile);
       setResults(data);
