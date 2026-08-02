@@ -123,3 +123,29 @@ def get_interview_questions_task(agent, job_description: str, context_tasks: lis
         context=context_tasks,
         output_file="output/interview_questions.md",
     )
+
+def get_standalone_ats_task(agent, resume_text: str, job_description: str) -> Task:
+    """
+    Same as get_ats_task, but takes an already-written resume directly
+    instead of pulling it from a prior CrewAI task's context. Used by
+    /score-resume, which skips the Resume Writer entirely.
+    """
+    return Task(
+        description=(
+            "Review the RESUME below against the JOB DESCRIPTION as if you "
+            "were an Applicant Tracking System.\n\n"
+            "Produce a Markdown report containing:\n"
+            "1. An overall ATS Score out of 100.\n"
+            "2. A keyword match table: keyword from the JD, present in resume "
+            "(yes/no).\n"
+            "3. A list of Strengths (3-5 bullet points).\n"
+            "4. A list of Weaknesses (3-5 bullet points).\n\n"
+            f"RESUME:\n{resume_text}\n\n"
+            f"JOB DESCRIPTION:\n{job_description}"
+        ),
+        expected_output=(
+            "A Markdown ATS report with a numeric score, keyword match table, "
+            "strengths, and weaknesses."
+        ),
+        agent=agent,
+    )
