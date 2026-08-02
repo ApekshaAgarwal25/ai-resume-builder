@@ -51,7 +51,7 @@ export default function UploadPanel({ onSubmit, onScoreSubmit, isLoading }) {
   const [jdFile, setJdFile] = useState(null);
 
   const [resumeFile, setResumeFile] = useState(null);
-  const [scoreJdFile, setScoreJdFile] = useState(null);
+  const [scoreJdFile, setScoreJdFile] = useState(null); // optional in score mode
 
   const [errors, setErrors] = useState({});
 
@@ -60,17 +60,21 @@ export default function UploadPanel({ onSubmit, onScoreSubmit, isLoading }) {
     const nextErrors = {};
 
     if (mode === "generate") {
+      // Generate mode: both files are required - the Resume Writer agent
+      // needs a job description to tailor toward.
       if (!profileFile) nextErrors.profile = "Student profile is required.";
       if (!jdFile) nextErrors.jd = "Job description is required.";
       setErrors(nextErrors);
       if (Object.keys(nextErrors).length > 0) return;
       onSubmit(profileFile, jdFile);
     } else {
+      // Score mode: only the resume is required. Job description is
+      // optional - if omitted, the backend scores against general ATS
+      // best practices instead of one specific job's keywords.
       if (!resumeFile) nextErrors.resume = "Resume is required.";
-      if (!scoreJdFile) nextErrors.scoreJd = "Job description is required.";
       setErrors(nextErrors);
       if (Object.keys(nextErrors).length > 0) return;
-      onScoreSubmit(resumeFile, scoreJdFile);
+      onScoreSubmit(resumeFile, scoreJdFile); // scoreJdFile may be null
     }
   };
 
@@ -146,22 +150,20 @@ export default function UploadPanel({ onSubmit, onScoreSubmit, isLoading }) {
             />
             <DropZone
               id="score-jd-upload"
-              label="Job Description"
-              required
+              label="Job Description (optional)"
+              required={false}
               file={scoreJdFile}
-              onFile={(f) => {
-                setScoreJdFile(f);
-                setErrors((prev) => ({ ...prev, scoreJd: null }));
-              }}
+              onFile={(f) => setScoreJdFile(f)}
               error={errors.scoreJd}
             />
             <button type="submit" className="submit-btn" disabled={isLoading}>
               {isLoading ? "Scoring..." : "Score Resume"}
             </button>
             <p className="form-note">
-              Runs just the ATS Reviewer agent against your existing resume and
-              the target job description. Faster than generating a new one —
-              takes about 10–20 seconds.
+              Runs just the ATS Reviewer agent against your existing resume.
+              Add a job description to score against that specific role, or
+              leave it blank for a general ATS best-practices check. Takes
+              about 10–20 seconds.
             </p>
           </>
         )}
