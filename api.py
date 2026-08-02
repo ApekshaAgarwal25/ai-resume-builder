@@ -1,11 +1,15 @@
 """
 api.py
+
 Phase 2 backend entry point.
 
-Exposes POST /generate-resume, which accepts the student profile and job
-description as uploaded .txt files, runs the same CrewAI pipeline used by
-main.py (Phase 1), and returns the resume, ATS report, and improvement plan
-as JSON for the React frontend to render.
+Exposes:
+- POST /generate-resume - full 5-agent pipeline from a student profile +
+  job description (Phase 1/2, unchanged).
+- POST /score-resume - scores an existing resume against an optional job
+  description, using only the ATS Reviewer agent.
+- POST /search-jobs - Adzuna job search (Phase 3, unchanged).
+- POST /export - Markdown to PDF/DOCX conversion (unchanged).
 
 Run with:
     uvicorn api:app --reload --port 8000
@@ -24,7 +28,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
-from crew import run_crew
 from crew import run_crew, run_score_only_crew
 from export_document import markdown_to_docx_bytes, markdown_to_pdf_bytes
 from job_search import JobSearchError, search_jobs
@@ -55,7 +58,9 @@ class GenerateResumeResponse(BaseModel):
     interview_questions: str
     ats_score: Optional[int] = None
 
+
 class ScoreResumeResponse(BaseModel):
+    resume: str  # echoed back so the frontend can power the Job Search tab
     ats_report: str
     ats_score: Optional[int] = None
 
@@ -123,7 +128,6 @@ async def read_upload_as_text(upload: UploadFile, field_name: str) -> str:
         )
 
     raw = await upload.read()
-
     try:
         if filename.endswith(".pdf"):
             text = await run_in_threadpool(_extract_pdf_text, raw)
@@ -184,18 +188,26 @@ async def generate_resume(
         ats_score=extract_ats_score(results["ats_report"]),
     )
 
+
 @app.post("/score-resume", response_model=ScoreResumeResponse)
 async def score_resume(
     resume: UploadFile = File(...),
-    job_description: UploadFile = File(...),
+    job_description: Optional[UploadFile] = File(None),
 ):
     """
-    Scores an existing resume against a job description without generating
-    a new one first — runs only the ATS Reviewer agent, so it's much
-    faster than /generate-resume (1 LLM call instead of 5).
+    Scores an existing resume without generating a new one first - runs
+    only the ATS Reviewer agent, so it's much faster than /generate-resume
+    (one LLM call instead of five).
+
+    job_description is optional. If provided, the resume is scored against
+    that specific job's keywords. If omitted, it's scored against general
+    ATS best practices instead.
     """
     resume_text = await read_upload_as_text(resume, "Resume")
-    jd_text = await read_upload_as_text(job_description, "Job description")
+
+    jd_text = ""
+    if job_description is not None and job_description.filename:
+        jd_text = await read_upload_as_text(job_description, "Job description")
 
     try:
         results = await run_in_threadpool(run_score_only_crew, resume_text, jd_text)
@@ -206,6 +218,7 @@ async def score_resume(
         ) from exc
 
     return ScoreResumeResponse(
+        resume=resume_text,
         ats_report=results["ats_report"],
         ats_score=extract_ats_score(results["ats_report"]),
     )
