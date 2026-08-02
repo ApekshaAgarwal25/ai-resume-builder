@@ -17,10 +17,33 @@ from agents import (
 from tasks import (
     get_resume_task,
     get_ats_task,
+    get_standalone_ats_task,   # ← add this
     get_improvement_task,
     get_cover_letter_task,
     get_interview_questions_task,
 )
+
+
+def run_score_only_crew(resume_text: str, job_description: str) -> dict:
+    """
+    Scores an already-written resume against a job description, without
+    generating a new resume first. Runs only the ATS Reviewer agent —
+    much faster than the full 5-agent pipeline (single LLM call, not five).
+    """
+    ats_reviewer = get_ats_reviewer()
+    ats_task = get_standalone_ats_task(ats_reviewer, resume_text, job_description)
+
+    crew = Crew(
+        agents=[ats_reviewer],
+        tasks=[ats_task],
+        process=Process.sequential,
+        verbose=True,
+    )
+    crew.kickoff()
+
+    return {
+        "ats_report": ats_task.output.raw if ats_task.output else "",
+    }
 
 
 def run_crew(student_profile: str, job_description: str) -> dict:
