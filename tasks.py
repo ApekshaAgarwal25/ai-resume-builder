@@ -1,7 +1,9 @@
 """
 tasks.py
+
 Defines the CrewAI tasks that drive Phase 1's three outputs:
-  resume.md, ats_report.md, improvement_plan.md
+resume.md, ats_report.md, improvement_plan.md
+
 Each task is bound to the agent responsible for it in crew.py.
 """
 
@@ -55,6 +57,52 @@ def get_ats_task(agent, job_description: str, context_tasks: list) -> Task:
         agent=agent,
         context=context_tasks,
         output_file="output/ats_report.md",
+    )
+
+
+def get_standalone_ats_task(agent, resume_text: str, job_description: str = "") -> Task:
+    """
+    Same purpose as get_ats_task, but takes an already-written resume directly
+    instead of pulling it from a prior CrewAI task's context. Used by
+    /score-resume, which skips the Resume Writer entirely.
+
+    job_description is optional here (unlike get_resume_task, which always
+    needs one to tailor toward). If empty, the resume is reviewed against
+    general ATS best practices instead of one specific job's keywords.
+    """
+    if job_description.strip():
+        jd_section = f"JOB DESCRIPTION:\n{job_description}"
+        instructions = (
+            "Review the RESUME below against the JOB DESCRIPTION as if you "
+            "were an Applicant Tracking System.\n\n"
+            "Produce a Markdown report containing:\n"
+            "1. An overall ATS Score out of 100.\n"
+            "2. A keyword match table: keyword from the JD, present in resume "
+            "(yes/no).\n"
+            "3. A list of Strengths (3-5 bullet points).\n"
+            "4. A list of Weaknesses (3-5 bullet points).\n\n"
+        )
+    else:
+        jd_section = "No specific job description was provided."
+        instructions = (
+            "Review the RESUME below against general ATS best practices - "
+            "formatting, standard section headers, action verbs, quantifiable "
+            "impact, and common parsing pitfalls (tables, images, columns).\n\n"
+            "Produce a Markdown report containing:\n"
+            "1. An overall ATS Score out of 100.\n"
+            "2. A formatting/parsing check (things that could break an ATS "
+            "parser, if any).\n"
+            "3. A list of Strengths (3-5 bullet points).\n"
+            "4. A list of Weaknesses (3-5 bullet points).\n\n"
+        )
+
+    return Task(
+        description=f"{instructions}RESUME:\n{resume_text}\n\n{jd_section}",
+        expected_output=(
+            "A Markdown ATS report with a numeric score, strengths, and "
+            "weaknesses."
+        ),
+        agent=agent,
     )
 
 
@@ -122,30 +170,4 @@ def get_interview_questions_task(agent, job_description: str, context_tasks: lis
         agent=agent,
         context=context_tasks,
         output_file="output/interview_questions.md",
-    )
-
-def get_standalone_ats_task(agent, resume_text: str, job_description: str) -> Task:
-    """
-    Same as get_ats_task, but takes an already-written resume directly
-    instead of pulling it from a prior CrewAI task's context. Used by
-    /score-resume, which skips the Resume Writer entirely.
-    """
-    return Task(
-        description=(
-            "Review the RESUME below against the JOB DESCRIPTION as if you "
-            "were an Applicant Tracking System.\n\n"
-            "Produce a Markdown report containing:\n"
-            "1. An overall ATS Score out of 100.\n"
-            "2. A keyword match table: keyword from the JD, present in resume "
-            "(yes/no).\n"
-            "3. A list of Strengths (3-5 bullet points).\n"
-            "4. A list of Weaknesses (3-5 bullet points).\n\n"
-            f"RESUME:\n{resume_text}\n\n"
-            f"JOB DESCRIPTION:\n{job_description}"
-        ),
-        expected_output=(
-            "A Markdown ATS report with a numeric score, keyword match table, "
-            "strengths, and weaknesses."
-        ),
-        agent=agent,
     )
