@@ -30,6 +30,38 @@ ADZUNA_BASE_URL = "https://api.adzuna.com/v1/api/jobs"
 
 # Loosely maps an experience-level filter to extra search keywords, since
 # Adzuna doesn't expose a dedicated "seniority" parameter.
+
+# Common synonym/abbreviation pairs so "ML" matches "Machine Learning" etc.
+# Job postings (especially short internship ones) often use the short form.
+SKILL_SYNONYMS = {
+    "machine learning": ["ml"],
+    "artificial intelligence": ["ai"],
+    "natural language processing": ["nlp"],
+    "deep learning": ["dl"],
+    "javascript": ["js"],
+    "react.js": ["react", "reactjs"],
+    "react": ["react.js", "reactjs"],
+    "node.js": ["node", "nodejs"],
+    "computer vision": ["cv"],
+    "amazon web services": ["aws"],
+    "google cloud platform": ["gcp"],
+}
+
+
+def _normalize(text: str) -> str:
+    return re.sub(r"[^\w\s]", " ", text.lower())
+
+
+def _skill_variants(skill: str) -> list[str]:
+    """Returns the skill plus any known synonyms, normalized."""
+    norm = _normalize(skill).strip()
+    variants = {norm}
+    for canonical, synonyms in SKILL_SYNONYMS.items():
+        if norm == canonical or norm in synonyms:
+            variants.add(canonical)
+            variants.update(synonyms)
+    return [v for v in variants if v]
+
 EXPERIENCE_KEYWORDS = {
     "internship": "intern",
     "entry": "junior OR entry level OR graduate",
@@ -89,11 +121,22 @@ def extract_skills(resume_or_profile_text: str) -> list[str]:
 
 
 def compute_match_score(skills: list[str], job_title: str, job_description: str) -> Optional[int]:
-    """Percentage of extracted skills that appear (as substrings) in the listing."""
+    """
+    Percentage of extracted skills that appear in the listing, matched as
+    whole words/phrases (word-boundary regex, not raw substring), with a
+    small synonym table so "ML" matches "Machine Learning" and similar.
+    """
     if not skills:
         return None
-    haystack = f"{job_title} {job_description}".lower()
-    matched = sum(1 for skill in skills if skill.lower() in haystack)
+
+    haystack = _normalize(f"{job_title} {job_description}")
+
+    matched = 0
+    for skill in skills:
+        variants = _skill_variants(skill)
+        if any(re.search(rf"\b{re.escape(v)}\b", haystack) for v in variants):
+            matched += 1
+
     return round((matched / len(skills)) * 100)
 
 
