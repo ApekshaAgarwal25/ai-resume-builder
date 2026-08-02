@@ -25,6 +25,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from crew import run_crew
+from crew import run_crew, run_score_only_crew
 from export_document import markdown_to_docx_bytes, markdown_to_pdf_bytes
 from job_search import JobSearchError, search_jobs
 
@@ -52,6 +53,10 @@ class GenerateResumeResponse(BaseModel):
     improvement_plan: str
     cover_letter: str
     interview_questions: str
+    ats_score: Optional[int] = None
+
+class ScoreResumeResponse(BaseModel):
+    ats_report: str
     ats_score: Optional[int] = None
 
 
@@ -176,6 +181,32 @@ async def generate_resume(
         improvement_plan=results["improvement_plan"],
         cover_letter=results["cover_letter"],
         interview_questions=results["interview_questions"],
+        ats_score=extract_ats_score(results["ats_report"]),
+    )
+
+@app.post("/score-resume", response_model=ScoreResumeResponse)
+async def score_resume(
+    resume: UploadFile = File(...),
+    job_description: UploadFile = File(...),
+):
+    """
+    Scores an existing resume against a job description without generating
+    a new one first — runs only the ATS Reviewer agent, so it's much
+    faster than /generate-resume (1 LLM call instead of 5).
+    """
+    resume_text = await read_upload_as_text(resume, "Resume")
+    jd_text = await read_upload_as_text(job_description, "Job description")
+
+    try:
+        results = await run_in_threadpool(run_score_only_crew, resume_text, jd_text)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(
+            status_code=500,
+            detail=f"The AI pipeline failed: {exc}",
+        ) from exc
+
+    return ScoreResumeResponse(
+        ats_report=results["ats_report"],
         ats_score=extract_ats_score(results["ats_report"]),
     )
 
