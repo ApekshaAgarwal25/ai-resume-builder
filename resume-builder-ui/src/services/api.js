@@ -38,15 +38,18 @@ export async function generateResume(studentProfileFile, jobDescriptionFile) {
 }
 
 /**
- * Scores an existing resume against a job description without generating a
- * new resume first - runs only the ATS Reviewer agent on the backend.
- * Returns { ats_report, ats_score }. Throws an Error with a user-readable
- * message on failure, same pattern as generateResume.
+ * Scores an existing resume without generating a new one first - runs only
+ * the ATS Reviewer agent on the backend. jobDescriptionFile is optional: if
+ * omitted, the resume is scored against general ATS best practices instead
+ * of one specific job's keywords. Returns { resume, ats_report, ats_score }.
+ * Throws an Error with a user-readable message on failure.
  */
 export async function scoreResume(resumeFile, jobDescriptionFile) {
   const formData = new FormData();
   formData.append("resume", resumeFile);
-  formData.append("job_description", jobDescriptionFile);
+  if (jobDescriptionFile) {
+    formData.append("job_description", jobDescriptionFile);
+  }
 
   let response;
   try {
@@ -106,7 +109,7 @@ export async function exportDocument(content, title, format) {
 }
 
 /**
- * Phase 3 - AI Job Search. Sends the generated resume + original job
+ * Phase 3 - AI Job Search. Sends the resume + (optionally empty) job
  * description to the backend, which queries Adzuna and returns listings
  * sorted by relevance (match score).
  */
