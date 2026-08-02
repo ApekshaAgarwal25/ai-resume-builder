@@ -14,10 +14,12 @@ const TABS = [
   { key: "job_search", label: "Job Search", filename: null, exportable: false },
 ];
 
-// In "score" mode, /score-resume only returns ats_report + ats_score — the
-// other four tabs have nothing to show, so they're hidden entirely rather
-// than rendered empty.
-const SCORE_MODE_TAB_KEYS = ["ats_report"];
+// In "score" mode, /score-resume returns { resume, ats_report, ats_score } -
+// enough to show the ATS Report and Job Search tabs (Job Search only needs
+// resume text + optional job description). The other three tabs
+// (Improvement Plan, Cover Letter, Interview Prep) have no data in this
+// mode, so they're hidden entirely rather than rendered empty.
+const SCORE_MODE_TAB_KEYS = ["ats_report", "job_search"];
 
 function downloadMarkdown(filename, content) {
   const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
