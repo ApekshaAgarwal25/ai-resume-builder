@@ -2,7 +2,6 @@ import { useState, useCallback } from "react";
 
 function DropZone({ id, label, required, file, onFile, error }) {
   const [dragging, setDragging] = useState(false);
-
   const handleFiles = useCallback(
     (fileList) => {
       const picked = fileList?.[0];
@@ -10,7 +9,6 @@ function DropZone({ id, label, required, file, onFile, error }) {
     },
     [onFile]
   );
-
   return (
     <div className="field-group">
       <div className="field-label">
@@ -46,19 +44,34 @@ function DropZone({ id, label, required, file, onFile, error }) {
   );
 }
 
-export default function UploadPanel({ onSubmit, isLoading }) {
+export default function UploadPanel({ onSubmit, onScoreSubmit, isLoading }) {
+  const [mode, setMode] = useState("generate"); // "generate" | "score"
+
   const [profileFile, setProfileFile] = useState(null);
   const [jdFile, setJdFile] = useState(null);
+
+  const [resumeFile, setResumeFile] = useState(null);
+  const [scoreJdFile, setScoreJdFile] = useState(null);
+
   const [errors, setErrors] = useState({});
 
   const handleSubmit = (e) => {
     e.preventDefault();
     const nextErrors = {};
-    if (!profileFile) nextErrors.profile = "Student profile is required.";
-    if (!jdFile) nextErrors.jd = "Job description is required.";
-    setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
-    onSubmit(profileFile, jdFile);
+
+    if (mode === "generate") {
+      if (!profileFile) nextErrors.profile = "Student profile is required.";
+      if (!jdFile) nextErrors.jd = "Job description is required.";
+      setErrors(nextErrors);
+      if (Object.keys(nextErrors).length > 0) return;
+      onSubmit(profileFile, jdFile);
+    } else {
+      if (!resumeFile) nextErrors.resume = "Resume is required.";
+      if (!scoreJdFile) nextErrors.scoreJd = "Job description is required.";
+      setErrors(nextErrors);
+      if (Object.keys(nextErrors).length > 0) return;
+      onScoreSubmit(resumeFile, scoreJdFile);
+    }
   };
 
   return (
@@ -66,37 +79,92 @@ export default function UploadPanel({ onSubmit, isLoading }) {
       <div className="panel-header">
         <h2>Inputs</h2>
       </div>
-      <div className="panel-body">
-        <DropZone
-          id="profile-upload"
-          label="Student Profile"
-          required
-          file={profileFile}
-          onFile={(f) => {
-            setProfileFile(f);
-            setErrors((prev) => ({ ...prev, profile: null }));
-          }}
-          error={errors.profile}
-        />
-        <DropZone
-          id="jd-upload"
-          label="Job Description"
-          required
-          file={jdFile}
-          onFile={(f) => {
-            setJdFile(f);
-            setErrors((prev) => ({ ...prev, jd: null }));
-          }}
-          error={errors.jd}
-        />
-        <button type="submit" className="submit-btn" disabled={isLoading}>
-          {isLoading ? "Generating..." : "Generate Resume"}
+
+      <div className="mode-toggle">
+        <button
+          type="button"
+          className={`mode-btn ${mode === "generate" ? "active" : ""}`}
+          onClick={() => setMode("generate")}
+        >
+          Generate New
         </button>
-        <p className="form-note">
-          Runs three AI agents in sequence — Resume Writer, ATS Reviewer, and
-          Career Coach — against your profile and the target job description.
-          Takes 30–90 seconds.
-        </p>
+        <button
+          type="button"
+          className={`mode-btn ${mode === "score" ? "active" : ""}`}
+          onClick={() => setMode("score")}
+        >
+          Score Existing
+        </button>
+      </div>
+
+      <div className="panel-body">
+        {mode === "generate" ? (
+          <>
+            <DropZone
+              id="profile-upload"
+              label="Student Profile"
+              required
+              file={profileFile}
+              onFile={(f) => {
+                setProfileFile(f);
+                setErrors((prev) => ({ ...prev, profile: null }));
+              }}
+              error={errors.profile}
+            />
+            <DropZone
+              id="jd-upload"
+              label="Job Description"
+              required
+              file={jdFile}
+              onFile={(f) => {
+                setJdFile(f);
+                setErrors((prev) => ({ ...prev, jd: null }));
+              }}
+              error={errors.jd}
+            />
+            <button type="submit" className="submit-btn" disabled={isLoading}>
+              {isLoading ? "Generating..." : "Generate Resume"}
+            </button>
+            <p className="form-note">
+              Runs three AI agents in sequence — Resume Writer, ATS Reviewer, and
+              Career Coach — against your profile and the target job description.
+              Takes 30–90 seconds.
+            </p>
+          </>
+        ) : (
+          <>
+            <DropZone
+              id="resume-upload"
+              label="Your Resume"
+              required
+              file={resumeFile}
+              onFile={(f) => {
+                setResumeFile(f);
+                setErrors((prev) => ({ ...prev, resume: null }));
+              }}
+              error={errors.resume}
+            />
+            <DropZone
+              id="score-jd-upload"
+              label="Job Description"
+              required
+              file={scoreJdFile}
+              onFile={(f) => {
+                setScoreJdFile(f);
+                setErrors((prev) => ({ ...prev, scoreJd: null }));
+              }}
+              error={errors.scoreJd}
+            />
+            <button type="submit" className="submit-btn" disabled={isLoading}>
+              {isLoading ? "Scoring..." : "Score Resume"}
+            </button>
+            <p className="form-note">
+              Runs just the ATS Reviewer agent against your existing resume and
+              the target job description. Faster than generating a new one —
+              takes about 10–20 seconds.
+            </p>
+          </>
+        )}
       </div>
     </form>
   );
