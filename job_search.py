@@ -1,5 +1,6 @@
 """
 job_search.py
+
 Phase 3 - AI Job Search.
 
 IMPORTANT: LinkedIn does not offer a public API for searching job listings
@@ -10,11 +11,13 @@ that indexes millions of real listings, including many cross-posted from
 LinkedIn and other boards. See README.md for the full explanation.
 
 This module:
-  1. Extracts a search query from the job description (title) and a skill
-     list from the resume (for match scoring).
-  2. Calls the Adzuna Jobs API with optional location/experience filters.
-  3. Scores each returned listing by how many resume skills appear in it.
-  4. Returns listings sorted by that match score (most relevant first).
+1. Extracts a search query from the job description (title) and a skill
+   list from the resume (for match scoring).
+2. Calls the Adzuna Jobs API with optional location/experience filters.
+3. Scores each returned listing by how many resume skills appear in it,
+   matched as whole words/phrases with a small synonym table (so "ML"
+   matches "Machine Learning", etc.) rather than raw substring matching.
+4. Returns listings sorted by that match score (most relevant first).
 """
 
 import os
@@ -30,9 +33,17 @@ ADZUNA_BASE_URL = "https://api.adzuna.com/v1/api/jobs"
 
 # Loosely maps an experience-level filter to extra search keywords, since
 # Adzuna doesn't expose a dedicated "seniority" parameter.
+EXPERIENCE_KEYWORDS = {
+    "internship": "intern",
+    "entry": "junior OR entry level OR graduate",
+    "mid": "",
+    "senior": "senior OR lead",
+}
 
 # Common synonym/abbreviation pairs so "ML" matches "Machine Learning" etc.
-# Job postings (especially short internship ones) often use the short form.
+# Job postings (especially short internship ones) often use the short form,
+# while resumes tend to spell skills out in full - a raw substring match
+# between the two misses this very common case.
 SKILL_SYNONYMS = {
     "machine learning": ["ml"],
     "artificial intelligence": ["ai"],
@@ -45,28 +56,6 @@ SKILL_SYNONYMS = {
     "computer vision": ["cv"],
     "amazon web services": ["aws"],
     "google cloud platform": ["gcp"],
-}
-
-
-def _normalize(text: str) -> str:
-    return re.sub(r"[^\w\s]", " ", text.lower())
-
-
-def _skill_variants(skill: str) -> list[str]:
-    """Returns the skill plus any known synonyms, normalized."""
-    norm = _normalize(skill).strip()
-    variants = {norm}
-    for canonical, synonyms in SKILL_SYNONYMS.items():
-        if norm == canonical or norm in synonyms:
-            variants.add(canonical)
-            variants.update(synonyms)
-    return [v for v in variants if v]
-
-EXPERIENCE_KEYWORDS = {
-    "internship": "intern",
-    "entry": "junior OR entry level OR graduate",
-    "mid": "",
-    "senior": "senior OR lead",
 }
 
 
@@ -118,6 +107,21 @@ def extract_skills(resume_or_profile_text: str) -> list[str]:
             skills.extend(part.strip() for part in cleaned.split(",") if part.strip())
 
     return [s for s in skills if len(s) > 1]
+
+
+def _normalize(text: str) -> str:
+    return re.sub(r"[^\w\s]", " ", text.lower())
+
+
+def _skill_variants(skill: str) -> list[str]:
+    """Returns the skill plus any known synonyms, normalized."""
+    norm = _normalize(skill).strip()
+    variants = {norm}
+    for canonical, synonyms in SKILL_SYNONYMS.items():
+        if norm == canonical or norm in synonyms:
+            variants.add(canonical)
+            variants.update(synonyms)
+    return [v for v in variants if v]
 
 
 def compute_match_score(skills: list[str], job_title: str, job_description: str) -> Optional[int]:
@@ -189,6 +193,7 @@ async def search_jobs(
         description = result.get("description", "")
         company = (result.get("company") or {}).get("display_name", "Unknown company")
         job_location = (result.get("location") or {}).get("display_name", "")
+
         jobs.append(
             {
                 "title": title,
