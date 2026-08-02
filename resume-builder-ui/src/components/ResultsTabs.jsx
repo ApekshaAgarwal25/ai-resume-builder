@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import ScoreGauge from "./ScoreGauge.jsx";
@@ -13,6 +13,11 @@ const TABS = [
   { key: "interview_questions", label: "Interview Prep", filename: "interview_questions.md", exportable: false },
   { key: "job_search", label: "Job Search", filename: null, exportable: false },
 ];
+
+// In "score" mode, /score-resume only returns ats_report + ats_score — the
+// other four tabs have nothing to show, so they're hidden entirely rather
+// than rendered empty.
+const SCORE_MODE_TAB_KEYS = ["ats_report"];
 
 function downloadMarkdown(filename, content) {
   const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
@@ -32,10 +37,24 @@ function verdictFor(score) {
   return { text: "Needs significant revision", tone: "flag" };
 }
 
-export default function ResultsTabs({ results, jobDescriptionText }) {
-  const [activeTab, setActiveTab] = useState("resume");
+export default function ResultsTabs({ results, jobDescriptionText, mode = "generate" }) {
+  const visibleTabs =
+    mode === "score" ? TABS.filter((t) => SCORE_MODE_TAB_KEYS.includes(t.key)) : TABS;
+
+  const [activeTab, setActiveTab] = useState(visibleTabs[0].key);
+
+  // If mode changes (e.g. user switches from a "generate" result to running
+  // "score" mode next), make sure activeTab points at a tab that's actually
+  // visible instead of staying on a hidden one.
+  useEffect(() => {
+    if (!visibleTabs.some((t) => t.key === activeTab)) {
+      setActiveTab(visibleTabs[0].key);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
   const [exporting, setExporting] = useState(null); // "pdf" | "docx" | null
-  const active = TABS.find((t) => t.key === activeTab);
+  const active = visibleTabs.find((t) => t.key === activeTab) || visibleTabs[0];
   const content = results[active.key] || "";
   const { ats_score: score } = results;
 
@@ -73,7 +92,7 @@ export default function ResultsTabs({ results, jobDescriptionText }) {
       )}
 
       <div className="tab-row" role="tablist">
-        {TABS.map((tab) => (
+        {visibleTabs.map((tab) => (
           <button
             key={tab.key}
             role="tab"
