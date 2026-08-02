@@ -58,6 +58,9 @@ SKILL_SYNONYMS = {
     "google cloud platform": ["gcp"],
 }
 
+# Denominator cap for compute_match_score - see that function's docstring.
+MAX_SKILLS_FOR_SCORING = 8
+
 
 class JobSearchError(Exception):
     """Raised when the Adzuna API call fails or credentials are missing."""
@@ -141,6 +144,14 @@ def compute_match_score(skills: list[str], job_title: str, job_description: str)
     Percentage of extracted skills that appear in the listing, matched as
     whole words/phrases (word-boundary regex, not raw substring), with a
     small synonym table so "ML" matches "Machine Learning" and similar.
+
+    The denominator is capped at MAX_SKILLS_FOR_SCORING rather than the
+    full skill count. A short internship posting realistically only ever
+    restates a handful of headline keywords - dividing by a candidate's
+    entire 15-20 item skill list (typical for a full-stack profile) mutes
+    every score into single digits even for a genuinely well-matched role.
+    Capping the denominator keeps the score meaningful without changing
+    which listings rank highest relative to each other.
     """
     if not skills:
         return None
@@ -153,7 +164,8 @@ def compute_match_score(skills: list[str], job_title: str, job_description: str)
         if any(re.search(rf"\b{re.escape(v)}\b", haystack) for v in variants):
             matched += 1
 
-    return round((matched / len(skills)) * 100)
+    denominator = min(len(skills), MAX_SKILLS_FOR_SCORING)
+    return min(round((matched / denominator) * 100), 100)
 
 
 async def search_jobs(
