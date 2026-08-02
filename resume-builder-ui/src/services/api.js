@@ -38,6 +38,44 @@ export async function generateResume(studentProfileFile, jobDescriptionFile) {
 }
 
 /**
+ * Scores an existing resume against a job description without generating a
+ * new resume first - runs only the ATS Reviewer agent on the backend.
+ * Returns { ats_report, ats_score }. Throws an Error with a user-readable
+ * message on failure, same pattern as generateResume.
+ */
+export async function scoreResume(resumeFile, jobDescriptionFile) {
+  const formData = new FormData();
+  formData.append("resume", resumeFile);
+  formData.append("job_description", jobDescriptionFile);
+
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}/score-resume`, {
+      method: "POST",
+      body: formData,
+    });
+  } catch (networkError) {
+    throw new Error(
+      "Can't reach the backend. Make sure the FastAPI server is running " +
+        "(uvicorn api:app --reload --port 8000)."
+    );
+  }
+
+  if (!response.ok) {
+    let detail = `Request failed with status ${response.status}.`;
+    try {
+      const body = await response.json();
+      if (body?.detail) detail = body.detail;
+    } catch {
+      // response wasn't JSON, keep the generic message
+    }
+    throw new Error(detail);
+  }
+
+  return response.json();
+}
+
+/**
  * Requests a properly formatted PDF or DOCX version of a Markdown document
  * (resume, cover letter) from the backend and returns it as a Blob.
  */
