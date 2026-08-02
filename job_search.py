@@ -104,7 +104,19 @@ def extract_skills(resume_or_profile_text: str) -> list[str]:
             if re.match(r"^#{1,3}\s+\w", stripped) and "skill" not in stripped.lower():
                 break  # hit the next section header
             cleaned = re.sub(r"^[-*•]\s*", "", stripped)
-            skills.extend(part.strip() for part in cleaned.split(",") if part.strip())
+            # Strip parenthetical notes like "(DistilBERT fine-tuning)" so
+            # they don't get glued onto the skill before it - "NLP
+            # (DistilBERT fine-tuning)" would otherwise become one
+            # unmatchable token instead of a clean "NLP".
+            cleaned = re.sub(r"\([^)]*\)", "", cleaned)
+            # Split on both commas AND slashes, so a combined entry like
+            # "AI/ML" becomes two separate skills ["AI", "ML"] instead of
+            # one unmatched token "ai/ml".
+            skills.extend(
+                part.strip()
+                for part in re.split(r"[,/]", cleaned)
+                if part.strip()
+            )
 
     return [s for s in skills if len(s) > 1]
 
