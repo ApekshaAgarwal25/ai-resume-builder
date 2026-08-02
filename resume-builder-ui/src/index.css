@@ -216,6 +216,45 @@ button {
 }
 
 /* ============================================================
+   Mode toggle (Generate New / Score Existing)
+   ============================================================ */
+.mode-toggle {
+  display: flex;
+  gap: 2px;
+  padding: 16px 20px 0;
+}
+
+.mode-btn {
+  flex: 1;
+  background: var(--panel-raised);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 9px 12px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+
+.mode-btn:hover {
+  border-color: var(--gold);
+  color: var(--gold-hover);
+}
+
+.mode-btn.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #fff;
+}
+
+[data-theme="dark"] .mode-btn.active {
+  color: #1c2025;
+}
+
+/* ============================================================
    Upload panel
    ============================================================ */
 .field-group {
