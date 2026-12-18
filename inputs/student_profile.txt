@@ -15,7 +15,7 @@ Projects:
 1. DistilBERT Fine-Tuning for Text Classification - Achieved 99.7% accuracy on a
    custom classification task by fine-tuning DistilBERT, with full training/eval pipeline.
 2. RAG PDF Chat App - Built a Retrieval-Augmented Generation chatbot using Flask,
-   ChromaDB, and Groq's llama-3.3-70b-versatile model. Supports multi-PDF upload,
+   ChromaDB, and a Groq-hosted LLM. Supports multi-PDF upload,
    voice input (en-IN), and light/dark mode.
 3. SynapseMind Chrome Extension - Built for a Google Hackathon; browser extension
    using AI to summarize and organize web content.
