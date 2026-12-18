@@ -1,12 +1,17 @@
 """
 agents.py
-Defines the three CrewAI agents used in Phase 1:
-  1. Resume Writer   - drafts an ATS-friendly resume tailored to the job description
-  2. ATS Reviewer     - scores the resume against ATS parsing/keyword rules
-  3. Career Coach      - produces a gap analysis + improvement roadmap
+Defines the five CrewAI agents used by the pipeline:
+  1. Resume Writer       - drafts an ATS-friendly resume tailored to the job description
+  2. ATS Reviewer        - scores the resume against ATS parsing/keyword rules
+  3. Career Coach        - produces a gap analysis + improvement roadmap
+  4. Cover Letter Writer - writes a cover letter tied to the job description
+  5. Interview Coach     - generates likely interview questions for the role
 """
 
 import os
+import re
+import time
+from typing import ClassVar
 from dotenv import load_dotenv
 from crewai import Agent, LLM
 
@@ -23,7 +28,9 @@ import crewai.llms.cache as _crewai_cache
 _crewai_cache.mark_cache_breakpoint = lambda message: message
 # -----------------------------------------------------------------------
 
-GROQ_MODEL = os.getenv("GROQ_MODEL", "groq/llama-3.3-70b-versatile")
+# Groq retires models from time to time (llama-3.3-70b-versatile was shut down in Aug 2026),
+# so the model is configurable through GROQ_MODEL in .env
+GROQ_MODEL = os.getenv("GROQ_MODEL", "groq/openai/gpt-oss-120b")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
 if not GROQ_API_KEY:
@@ -32,12 +39,65 @@ if not GROQ_API_KEY:
         "from https://console.groq.com/keys"
     )
 
+
+
+class RetryingLLM(LLM):
+    """
+    CrewAI LLM that waits and retries when Groq's rate limit is hit.
+
+    Groq's free tier allows a limited number of tokens per minute, and this
+    pipeline passes earlier outputs into later agents, so a full run can go
+    over the limit. Groq's error says how long to wait ("try again in 20s"),
+    so we wait that long and retry the same call instead of failing the run.
+    """
+
+    MAX_ATTEMPTS: ClassVar[int] = 6
+
+    @staticmethod
+    def _is_rate_limit(exc: Exception) -> bool:
+        text = str(exc).lower()
+        return (
+            "ratelimit" in type(exc).__name__.lower()
+            or "rate limit" in text
+            or "rate_limit" in text
+        )
+
+    @staticmethod
+    def _wait_seconds(exc: Exception) -> float:
+        # Groq phrases the wait as "try again in 20.07s" or "try again in 1m3.2s"
+        match = re.search(r"try again in (?:(\d+)m)?(\d+(?:\.\d+)?)s", str(exc))
+        if match:
+            minutes = int(match.group(1) or 0)
+            return min(minutes * 60 + float(match.group(2)) + 1.0, 90.0)
+        return 20.0
+
+    def call(self, *args, **kwargs):
+        for attempt in range(1, self.MAX_ATTEMPTS + 1):
+            try:
+                return super().call(*args, **kwargs)
+            except Exception as exc:  # noqa: BLE001
+                if not self._is_rate_limit(exc):
+                    raise
+                # A daily token cap will not clear in a minute, so do not wait for it
+                if "per day" in str(exc).lower() or attempt == self.MAX_ATTEMPTS:
+                    raise
+                wait = self._wait_seconds(exc)
+                print(
+                    f"⏳ Groq rate limit reached - waiting {wait:.0f}s "
+                    f"(retry {attempt}/{self.MAX_ATTEMPTS - 1})"
+                )
+                time.sleep(wait)
+
+
 # Shared LLM config for all agents (CrewAI wraps litellm, so the "groq/<model>"
 # prefix is required for it to route to the Groq API correctly).
-llm = LLM(
+# reasoning_effort="low" keeps gpt-oss from spending many hidden "thinking"
+# tokens, which saves time and rate-limit budget.
+llm = RetryingLLM(
     model=GROQ_MODEL,
     api_key=GROQ_API_KEY,
     temperature=0.4,
+    reasoning_effort="low" if "gpt-oss" in GROQ_MODEL else None,
 )
 
 
