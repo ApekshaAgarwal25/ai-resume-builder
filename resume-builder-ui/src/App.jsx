@@ -36,8 +36,8 @@ export default function App() {
       <Dashboard />
 
       <footer className="app-footer">
-        Resume Writer &middot; ATS Reviewer &middot; Career Coach — three
-        agents, one crew.
+        Resume Writer &middot; ATS Reviewer &middot; Career Coach &middot; Cover Letter &middot;
+        Interview Coach — five agents, one crew.
       </footer>
     </div>
   );
