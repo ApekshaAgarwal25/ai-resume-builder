@@ -1,10 +1,10 @@
 """
 main.py
-Phase 1 CLI entry point.
+CLI entry point.
 
 Reads inputs/student_profile.txt and inputs/job_description.txt, runs the
-CrewAI pipeline, and writes resume.md, ats_report.md, and improvement_plan.md
-into the output/ folder.
+CrewAI pipeline, and writes resume.md, ats_report.md, improvement_plan.md,
+cover_letter.md and interview_questions.md into the output/ folder.
 
 Usage:
     python main.py
@@ -36,7 +36,7 @@ def main():
     student_profile = read_file(profile_path)
     job_description = read_file(jd_path)
 
-    print("Running AI Resume Builder crew (Resume Writer -> ATS Reviewer -> Career Coach)...\n")
+    print("Running AI Resume Builder crew (Resume Writer -> ATS Reviewer -> Career Coach -> Cover Letter -> Interview Coach)...\n")
     results = run_crew(student_profile, job_description)
 
     # CrewAI's output_file on each Task already writes these, but we write
