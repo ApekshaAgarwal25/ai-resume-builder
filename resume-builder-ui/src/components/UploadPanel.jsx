@@ -130,9 +130,10 @@ export default function UploadPanel({ onSubmit, onScoreSubmit, isLoading }) {
               {isLoading ? "Generating..." : "Generate Resume"}
             </button>
             <p className="form-note">
-              Runs three AI agents in sequence — Resume Writer, ATS Reviewer, and
-              Career Coach — against your profile and the target job description.
-              Takes 30–90 seconds.
+              Runs five AI agents in sequence — Resume Writer, ATS Reviewer,
+              Career Coach, Cover Letter Writer, and Interview Coach — against
+              your profile and the target job description. Takes 1–3 minutes
+              (it pauses automatically if the free Groq rate limit is reached).
             </p>
           </>
         ) : (
