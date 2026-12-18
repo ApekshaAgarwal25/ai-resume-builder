@@ -18,8 +18,8 @@ An AI-powered resume builder that generates ATS-friendly resumes from a student 
 
 ```bash
 # 1. Clone and enter the project
-git clone <your-repo-url>
-cd ai_resume_builder
+git clone https://github.com/ApekshaAgarwal25/ai-resume-builder.git
+cd ai-resume-builder
 
 # 2. Create a virtual environment
 python -m venv venv
@@ -47,13 +47,15 @@ Open **http://localhost:5173** — that's the app. It talks to the FastAPI backe
 
 ## How It Works
 
-Three CrewAI agents run sequentially, each building on the last agent's output:
+Five CrewAI agents run sequentially, each building on earlier agents' output:
 
 | Agent | Role |
 |---|---|
 | **Resume Writer** | Drafts an ATS-friendly resume in Markdown tailored to the job description |
 | **ATS Reviewer** | Scores the resume 0-100, checks keyword match, lists strengths/weaknesses |
 | **Career Coach** | Identifies skill gaps and writes a 30/60/90-day improvement roadmap |
+| **Cover Letter Writer** | Writes a short cover letter tied to the job description |
+| **Interview Coach** | Generates likely interview questions for the role, with what each one tests |
 
 ```
 Student profile + Job description
@@ -66,9 +68,12 @@ Student profile + Job description
             │
             ▼
      Career Coach     ──► improvement_plan.md
+            │
+            ├──► Cover Letter Writer ──► cover_letter.md
+            └──► Interview Coach     ──► interview_questions.md
 ```
 
-The React frontend uploads the two input files, shows a loading state while the three agents run (30-90 seconds — real LLM calls), then displays all three outputs in tabs with an ATS score gauge and per-tab `.md` downloads.
+The React frontend uploads the two input files, shows a loading state while the agents run (about 1-3 minutes — real LLM calls), then displays all outputs in tabs with an ATS score gauge and per-tab downloads.
 
 ## Two Modes: Generate New vs. Score Existing
 
@@ -76,7 +81,7 @@ The UI has a toggle at the top of the Inputs panel:
 
 | Mode | Inputs | What runs | Time |
 |---|---|---|---|
-| **Generate New** | Student profile + job description (both required) | Full 5-agent pipeline: Resume Writer → ATS Reviewer → Career Coach → Cover Letter Writer → Interview Coach | 30-90 sec |
+| **Generate New** | Student profile + job description (both required) | Full 5-agent pipeline: Resume Writer → ATS Reviewer → Career Coach → Cover Letter Writer → Interview Coach | 1-3 min |
 | **Score Existing** | Your resume (required) + job description (optional) | Just the ATS Reviewer agent | 10-20 sec |
 
 **Score Existing** is for when you already have a resume and just want an ATS check:
@@ -93,11 +98,11 @@ In Score Existing mode, only the **ATS Report** and **Job Search** tabs appear �
 
 ## Features
 
-- 🤖 3-agent CrewAI pipeline: resume generation → ATS scoring → career coaching
+- 🤖 5-agent CrewAI pipeline: resume generation → ATS scoring → career coaching → cover letter → interview prep
 - 📝 **Score an existing resume** — already have a resume? Skip generation and run just the ATS Reviewer agent against it. Job description is optional: score against a specific role, or get a general ATS best-practices check
 - 📊 Visual ATS score gauge in the UI
 - 💼 Live job search — matches resume skills against real listings via Adzuna, sorted by match score (works in both "Generate New" and "Score Existing" modes)
-- 📥 Download any output (resume, ATS report, improvement plan) as Markdown
+- 📥 Download outputs as Markdown, or export the resume and cover letter as PDF/DOCX
 - ⚡ FastAPI backend with auto-generated Swagger docs at `/docs`
 - 🖥️ Also runnable as a pure CLI tool (`python main.py`) without the UI
 
@@ -106,7 +111,7 @@ In Score Existing mode, only the **ATS Report** and **Job Search** tabs appear �
 | Layer | Technology |
 |---|---|
 | Agent orchestration | CrewAI |
-| LLM | Groq |
+| LLM | Groq (`openai/gpt-oss-120b` by default, configurable with `GROQ_MODEL`) |
 | Backend API | FastAPI + Uvicorn |
 | Frontend | React (Vite) |
 | Job search | Adzuna API |
@@ -122,10 +127,10 @@ Instead, this uses **Adzuna** (`developer.adzuna.com`), a legitimate job search 
 ## Project Structure
 
 ```
-ai_resume_builder/
+ai-resume-builder/
 ├── main.py                                 # CLI entry point
 ├── api.py                                  # FastAPI backend (POST /generate-resume, /score-resume)
-├── agents.py                               # Resume Writer, ATS Reviewer, Career Coach agents
+├── agents.py                               # The five agents and shared LLM config
 ├── tasks.py                                # Task definitions, incl. standalone ATS task for scoring
 ├── crew.py                                 # Assembles agents + tasks; run_crew() and run_score_only_crew()
 ├── job_search.py                           # Adzuna client, skill extraction, match scoring
@@ -136,9 +141,7 @@ ai_resume_builder/
 │   ├── student_profile.txt
 │   └── job_description.txt
 ├── output/
-│   ├── resume.md
-│   ├── ats_report.md
-│   └── improvement_plan.md
+│   └── (generated .md files, git-ignored)
 └── resume-builder-ui/
     ├── package.json
     ├── vite.config.js
@@ -161,6 +164,7 @@ ai_resume_builder/
 | Variable | Required | Where to get it |
 |---|---|---|
 | `GROQ_API_KEY` | Yes | [console.groq.com/keys](https://console.groq.com/keys) — free |
+| `GROQ_MODEL` | No | Defaults to `groq/openai/gpt-oss-120b`; change it if Groq retires a model |
 | `ADZUNA_APP_ID` | Only for job search | [developer.adzuna.com](https://developer.adzuna.com) — free |
 | `ADZUNA_APP_KEY` | Only for job search | [developer.adzuna.com](https://developer.adzuna.com) — free |
 | `ADZUNA_COUNTRY` | Only for job search | e.g. `in` for India |
@@ -168,17 +172,18 @@ ai_resume_builder/
 ## Troubleshooting
 
 - **`EnvironmentError: GROQ_API_KEY not found`** → make sure you copied `.env.example` to `.env` (not just edited the example file), and that `.env` sits in the project root, next to `main.py`.
-- **Rate limit errors from Groq** → the free tier has request-per-minute limits; wait a minute and re-run, or reduce `temperature`/task count.
+- **`model_not_found` / 404 from Groq** → Groq retires models from time to time. Pick a current one from [console.groq.com/docs/models](https://console.groq.com/docs/models) and set `GROQ_MODEL=groq/<model-id>` in `.env`, then restart `uvicorn`.
+- **Groq rate limits** → the free tier caps tokens per minute, and the 5-agent pipeline can go over it. The app handles this automatically: it waits for the time Groq asks for (you will see `Groq rate limit reached - waiting...` in the backend terminal) and retries, so a run can take 1-3 minutes. If it still fails, you have probably hit Groq's *daily* token cap; try again later or use another model via `GROQ_MODEL`.
 - **"Can't reach the backend" in the UI** → make sure `uvicorn api:app --reload --port 8000` is still running in its own terminal.
 - **CORS error in the browser console** → the frontend must run on `localhost:5173` (Vite's default); if you changed the port, update `ALLOWED_ORIGINS` in `api.py` to match.
 - **"ADZUNA_APP_ID / ADZUNA_APP_KEY not configured"** → add both to `.env` and restart `uvicorn` so it picks up the new variables.
 - **No job search results** → try removing the location filter or picking "Any level" for experience; Adzuna's India coverage is good but not exhaustive for every city/role combination.
 
-## Resume Line
-
-> Built an AI resume pipeline with 3 sequential CrewAI agents (Resume Writer, ATS Reviewer, Career Coach), a FastAPI + React interface, and live job matching via the Adzuna API with skill-based relevance scoring.
-
 ## Roadmap / Ideas for Later
 
 - [ ] Deploy backend (Render) + frontend (Vercel) with CORS wired between them
 - [ ] Auth so users can save multiple resume versions
+
+## Author
+
+**Apeksha Agarwal** — 3rd-year B.Tech (AI & ML), BIT Mesra · [GitHub](https://github.com/ApekshaAgarwal25)
